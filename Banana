@@ -1,0 +1,164 @@
+-- Banana Hub Premium Script - Blox Fruits
+-- Executor: Synapse X / Krnl / Script-Ware
+-- Features: Auto-Farm, Auto-Raid, Auto-Quest, ESP, Speed Hack
+
+local player = game:GetService("Players").LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local rootPart = character:WaitForChild("HumanoidRootPart")
+local vim = game:GetService("VirtualInputManager")
+local tweenService = game:GetService("TweenService")
+
+-- === CONFIG ===
+local farmEnabled = false
+local raidEnabled = false
+local questEnabled = false
+local espEnabled = false
+local speedMultiplier = 1.5
+local targetFruit = "Dragon"
+local raidZone = "Ice" -- Ice / Flame / Dark etc.
+
+-- === ANTI-AFK ===
+game:GetService("Players").LocalPlayer.Idled:Connect(function()
+    vim:SendKeyEvent(true, "W", false, game)
+    wait(0.05)
+    vim:SendKeyEvent(false, "W", false, game)
+end)
+
+-- === TELEPORT FUNCTION ===
+local function teleport(pos)
+    if rootPart and pos then
+        rootPart.CFrame = CFrame.new(pos)
+        wait(0.1)
+    end
+end
+
+-- === AUTO-FARM (NPC KILL) ===
+local function autoFarm()
+    while farmEnabled do
+        local nearest = nil
+        local dist = math.huge
+        for _, v in pairs(workspace:GetDescendants()) do
+            if v:IsA("Model") and v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 then
+                local hrp = v:FindFirstChild("HumanoidRootPart")
+                if hrp and v.Name ~= player.Name then
+                    local d = (hrp.Position - rootPart.Position).Magnitude
+                    if d < dist then
+                        dist = d
+                        nearest = v
+                    end
+                end
+            end
+        end
+        if nearest then
+            teleport(nearest.HumanoidRootPart.Position + Vector3.new(0, 3, 0))
+            wait(0.2)
+            vim:SendKeyEvent(true, "E", false, game)
+            wait(0.3)
+            vim:SendKeyEvent(false, "E", false, game)
+        end
+        wait(0.5)
+    end
+end
+
+-- === AUTO-RAID (ENTER & KILL BOSS) ===
+local function autoRaid()
+    while raidEnabled do
+        local raidPortal = nil
+        for _, v in pairs(workspace:GetDescendants()) do
+            if v:IsA("Part") and v.Name == raidZone .. "Portal" then
+                raidPortal = v
+                break
+            end
+        end
+        if raidPortal then
+            teleport(raidPortal.Position + Vector3.new(0, 2, 0))
+            wait(0.5)
+            vim:SendKeyEvent(true, "E", false, game)
+            wait(0.5)
+            vim:SendKeyEvent(false, "E", false, game)
+            wait(10) -- raid clear time
+        end
+        wait(5)
+    end
+end
+
+-- === AUTO-QUEST (ACCEPT & TURN IN) ===
+local function autoQuest()
+    while questEnabled do
+        local questGiver = nil
+        for _, v in pairs(workspace:GetDescendants()) do
+            if v:IsA("Model") and v.Name == "QuestGiver" then
+                questGiver = v
+                breakend
+        end
+        if questGiver then
+            teleport(questGiver.HumanoidRootPart.Position + Vector3.new(0, 2, 0))
+            wait(0.3)
+            vim:SendKeyEvent(true, "E", false, game)
+            wait(0.3)
+            vim:SendKeyEvent(false, "E", false, game)
+        end
+        wait(2)
+    end
+end
+
+-- === ESP (BOXES OVER PLAYERS/NPCS) ===
+local function createESP(obj, color)
+    if not espEnabled then return end
+    local box = Instance.new("BoxHandleAdornment")
+    box.Size = Vector3.new(4, 6, 4)
+    box.Adornee = obj
+    box.Color3 = color or Color3.new(1, 0, 0)
+    box.AlwaysOnTop = true
+    box.Parent = obj
+    return box
+end
+
+local function espLoop()
+    while espEnabled do
+        for _, v in pairs(workspace:GetDescendants()) do
+            if v:IsA("Model") and v:FindFirstChild("Humanoid") and not v:FindFirstChild("ESPBox") then
+                local box = createESP(v, Color3.new(0, 1, 0))
+                box.Name = "ESPBox"
+            end
+        end
+        wait(2)
+    end
+end
+
+-- === SPEED HACK ===
+local function setSpeed()
+    if humanoid then
+        humanoid.WalkSpeed = 16 * speedMultiplier
+        humanoid.JumpPower = 50 * speedMultiplier
+    end
+end
+
+-- === HOTKEYS ===
+game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if input.KeyCode == Enum.KeyCode.F1 then
+        farmEnabled = not farmEnabled
+        if farmEnabled then spawn(autoFarm) end
+    elseif input.KeyCode == Enum.KeyCode.F2 then
+        raidEnabled = not raidEnabled
+        if raidEnabled then spawn(autoRaid) end
+    elseif input.KeyCode == Enum.KeyCode.F3 then
+        questEnabled = not questEnabled
+        if questEnabled then spawn(autoQuest) end
+    elseif input.KeyCode == Enum.KeyCode.F4 then
+        espEnabled = not espEnabled
+        if espEnabled then spawn(espLoop) else
+            for _, v in pairs(workspace:GetDescendants()) do
+                if v.Name == "ESPBox" then v:Destroy() end
+            end
+        end
+    elseif input.KeyCode == Enum.KeyCode.F5 then
+        speedMultiplier = (speedMultiplier == 1.5 and 3 or 1.5)
+        setSpeed()
+    end
+end)
+
+setSpeed()
+print("Banana Hub Premium Loaded. F1 Farm | F2 Raid | F3 Quest | F4 ESP | F5 Speed Toggle")
